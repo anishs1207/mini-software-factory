@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions to the factory scripts, infrastructure, tests, documentation, and example briefing product are welcome. Read the [README](README.md) for the architecture and [agent operating guide](agents/README.md) for the issue and PR stages.
+Contributions to the factory scripts, infrastructure, tests, documentation, and example briefing product are welcome. Read the [README](README.md) for the architecture and [agent operating guide](apps/agents/README.md) for the issue and PR stages.
 
 ## Before changing code
 
@@ -13,21 +13,21 @@ Contributions to the factory scripts, infrastructure, tests, documentation, and 
 The `verify` GitHub Actions job runs factory checks, Terraform validation, and the example product check on PRs. On a system with Bash, Python 3, Terraform, and Node.js 22, run the relevant commands locally:
 
 ```sh
-bash agents/ci-check.sh
+bash apps/agents/ci-check.sh
 terraform -chdir=infra fmt -check
 terraform -chdir=infra init -backend=false -input=false
 terraform -chdir=infra validate -no-color
 bash examples/briefing-product/product-check.sh
 ```
 
-`agents/ci-check.sh` checks shell syntax, compiles Python, and runs the factory tests. The example product check installs locked npm dependencies, lints, type-checks, tests, builds, and checks standalone static assets. If you add another product, provide an executable `product-check.sh` with checks appropriate to its spec. You do not need cloud credentials for the checks above; deployment and live acceptance checks require the configured VM and accounts.
+`apps/agents/ci-check.sh` checks shell syntax, compiles Python, and runs the factory tests. The example product check installs locked npm dependencies, lints, type-checks, tests, builds, and checks standalone static assets. If you add another product, provide an executable `product-check.sh` with checks appropriate to its spec. You do not need cloud credentials for the checks above; deployment and live acceptance checks require the configured VM and accounts.
 
 ## Open a pull request
 
-Link the issue when one exists. Describe the behavior, the acceptance criteria covered, the tests run and their results, and any operational or rollback effect. Agent-authored product PRs must also state the agent, model, token usage, and tests as described in [agents/README.md](agents/README.md). Keep secrets and private usage traces out of PR text and logs.
+Link the issue when one exists. Describe the behavior, the acceptance criteria covered, the tests run and their results, and any operational or rollback effect. Agent-authored product PRs must also state the agent, model, token usage, and tests as described in [apps/agents/README.md](apps/agents/README.md). Keep secrets and private usage traces out of PR text and logs.
 
 The factory verifies the assigned builder's commit identity and the PR head, runs CI, then obtains reviewer and tester verdicts for that head. A new commit requires those checks again. Failed review or test returns the same PR to the builder. The human owner reviews and merges after `factory:merge-ready` and passing checks. Do not push directly to `main` or merge an agent PR on behalf of the human owner.
 
-For a change to a deployed product, document how to verify it after release. The release tool deploys merged revisions and retains a previous release for [rollback](agents/RECOVERY.md). Keep persistent data under `FACTORY_DATA_DIR` across releases.
+For a change to a deployed product, document how to verify it after release. The release tool deploys merged revisions and retains a previous release for [rollback](apps/agents/RECOVERY.md). Keep persistent data under `FACTORY_DATA_DIR` across releases.
 
 Report suspected vulnerabilities through [SECURITY.md](SECURITY.md), not a public issue with exploit details.

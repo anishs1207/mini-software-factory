@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 
-WATCHDOG = Path(__file__).resolve().parents[1] / "agents" / "agent-watchdog.py"
+WATCHDOG = Path(__file__).resolve().parents[1] / "apps" / "agents" / "agent-watchdog.py"
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "watchdog uses POSIX process groups")

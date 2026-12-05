@@ -13,9 +13,9 @@ campaign="product:$(sha256sum "$scratch/spec.md" | cut -c1-12)"
 printf '%s\n' "$relative" > "$config/spec-path"
 printf '%s\n' "$campaign" > "$config/campaign-label"
 printf '%s\n' "$campaign" > "$config/queue-armed"
-bash "$repo_dir/agents/check-campaign-arm.sh"
+bash "$repo_dir/apps/agents/check-campaign-arm.sh"
 [[ -f "$config/queue-armed" ]]
 printf '# Product B\n' > "$scratch/spec.md"
-bash "$repo_dir/agents/check-campaign-arm.sh"
+bash "$repo_dir/apps/agents/check-campaign-arm.sh"
 [[ ! -f "$config/queue-armed" ]]
 echo 'Rebootstrap preserves a matching campaign and disarms a changed spec.'

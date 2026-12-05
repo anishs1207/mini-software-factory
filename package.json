@@ -1,0 +1,25 @@
+{
+  "name": "mini-software-factory",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "check-types": "turbo run check-types",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+  },
+  "devDependencies": {
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "turbo": "^2.11.13",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  },
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "apps/code-review"
+  ]
+}

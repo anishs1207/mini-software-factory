@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "agents" / "setup" / "local-prereqs.py"
+SCRIPT = ROOT / "apps" / "agents" / "setup" / "local-prereqs.py"
 
 
 class LocalPrereqTests(unittest.TestCase):

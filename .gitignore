@@ -6,7 +6,7 @@ infra/terraform.tfvars
 infra/tfplan
 infra/*.tfplan
 infra/crash.log
-agents/secrets.env
+apps/agents/secrets.env
 *.pem
 *.key
 .env
@@ -23,6 +23,14 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
+.turbo/
+dist/
+coverage/
+*.log
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # generated paths
 .next/

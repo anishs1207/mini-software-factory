@@ -13,8 +13,8 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ACTIVITY = ROOT / "agents" / "activity.py"
-usage_spec = importlib.util.spec_from_file_location("update_pr_usage", ROOT / "agents" / "update-pr-usage.py")
+ACTIVITY = ROOT / "apps" / "agents" / "activity.py"
+usage_spec = importlib.util.spec_from_file_location("update_pr_usage", ROOT / "apps" / "agents" / "update-pr-usage.py")
 usage_module = importlib.util.module_from_spec(usage_spec)
 usage_spec.loader.exec_module(usage_module)
 

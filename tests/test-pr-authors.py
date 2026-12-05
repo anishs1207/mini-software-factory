@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "agents" / "verify-pr-authors.py"
+SOURCE = ROOT / "apps" / "agents" / "verify-pr-authors.py"
 SPEC = importlib.util.spec_from_file_location("verify_pr_authors", SOURCE)
 VERIFY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFY)

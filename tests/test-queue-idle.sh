@@ -12,8 +12,8 @@ exit 99
 MOCK
 chmod +x "$scratch/bin/gh"
 export HOME="$scratch/home" PATH="$scratch/bin:$PATH"
-bash "$repo_dir/agents/poll-issues.sh"
+bash "$repo_dir/apps/agents/poll-issues.sh"
 printf 'product:123456789abc\n' > "$HOME/.config/briefing-agents/campaign-label"
 printf 'spec/PRODUCT_SPEC.md\n' > "$HOME/.config/briefing-agents/spec-path"
-bash "$repo_dir/agents/poll-issues.sh"
+bash "$repo_dir/apps/agents/poll-issues.sh"
 echo 'Unarmed queue exited without contacting GitHub or a model.'

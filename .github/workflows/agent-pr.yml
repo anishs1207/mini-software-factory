@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ jobs:
       - name: Check factory scripts and tests
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: bash agents/ci-check.sh
+        run: bash apps/agents/ci-check.sh
       - uses: hashicorp/setup-terraform@v3
       - name: Check Terraform configuration
         run: |
@@ -27,14 +27,19 @@ jobs:
           terraform -chdir=infra validate -no-color
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             examples/briefing-product/package-lock.json
-            code-review/package-lock.json
+            package-lock.json
       - name: Check code reviewer
         run: |
-          npm ci --prefix code-review
-          npm test --prefix code-review
+          npm ci
+          npm test --workspace apps/code-review
+      - name: Check Turborepo
+        run: |
+          npm run build
+          npm run lint
+          npm run check-types
       - name: Check briefing product
         run: bash examples/briefing-product/product-check.sh

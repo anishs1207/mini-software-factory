@@ -11,7 +11,7 @@ output "product_url" {
 output "ssh_command" { value = "ssh -i ${data.external.local_prereqs.result.ssh_private_key_path} ubuntu@${google_compute_instance.briefing.network_interface[0].access_config[0].nat_ip}" }
 output "manager_chat_command" {
   description = "Interactive manager CLI after bootstrap."
-  value       = "ssh -t -i ${data.external.local_prereqs.result.ssh_private_key_path} ubuntu@${google_compute_instance.briefing.network_interface[0].access_config[0].nat_ip} 'cd ~/briefing-repo && bash agents/manager-chat.sh'"
+  value       = "ssh -t -i ${data.external.local_prereqs.result.ssh_private_key_path} ubuntu@${google_compute_instance.briefing.network_interface[0].access_config[0].nat_ip} 'cd ~/briefing-repo && bash apps/agents/manager-chat.sh'"
 }
 output "dashboard_tunnel" {
   description = "Private SSH tunnel for agent dashboards."
