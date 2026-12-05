@@ -63,23 +63,23 @@ export FACTORY_AUTODEPLOY_LOCK_FILE="$test_root/autodeploy.lock"
 export FACTORY_AUTODEPLOY_BIN_DIR="$test_root/bin"
 export FACTORY_AUTODEPLOY_DRY_RUN=1
 
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *"Eligible for deployment: $merge_sha"* ]]
 
 export TEST_GATE_STATE=pending
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *'lacks a successful factory-gates status'* ]]
 export TEST_GATE_STATE=success
 
 export TEST_VERIFY_STATE=failure
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *'lacks a successful verify check'* ]]
 export TEST_VERIFY_STATE=success
 
 git -C "$test_root/source" switch -c factory >/dev/null
-mkdir -p "$test_root/source/agents"
-printf 'guard\n' > "$test_root/source/agents/guard.sh"
-git -C "$test_root/source" add agents/guard.sh
+mkdir -p "$test_root/source/apps/agents"
+printf 'guard\n' > "$test_root/source/apps/agents/guard.sh"
+git -C "$test_root/source" add apps/agents/guard.sh
 git -C "$test_root/source" commit -m 'Factory guard' >/dev/null
 factory_head_sha="$(git -C "$test_root/source" rev-parse HEAD)"
 git -C "$test_root/source" switch main >/dev/null
@@ -87,21 +87,21 @@ git -C "$test_root/source" merge --no-ff factory -m 'Merge factory PR' >/dev/nul
 factory_merge_sha="$(git -C "$test_root/source" rev-parse HEAD)"
 git -C "$test_root/source" push origin main >/dev/null
 export TEST_FACTORY_HEAD_SHA="$factory_head_sha" TEST_FACTORY_MERGE_SHA="$factory_merge_sha"
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *'factory-only; requiring the verify check without factory-gates'* ]]
 [[ "$output" == *"Eligible for deployment: $factory_merge_sha"* ]]
 export TEST_FACTORY_VERIFY_STATE=failure
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *'lacks a successful verify check'* ]]
 export TEST_FACTORY_VERIFY_STATE=success
 export TEST_FACTORY_GATE_STATE=success
-output="$(bash "$repo_dir/agents/auto-deploy.sh")"
+output="$(bash "$repo_dir/apps/agents/auto-deploy.sh")"
 [[ "$output" == *"Eligible for deployment: $factory_merge_sha"* ]]
 
 printf 'direct\n' >> "$test_root/source/product.txt"
 git -C "$test_root/source" commit -am 'Direct main commit' >/dev/null
 git -C "$test_root/source" push origin main >/dev/null
-if output="$(bash "$repo_dir/agents/auto-deploy.sh" 2>&1)"; then
+if output="$(bash "$repo_dir/apps/agents/auto-deploy.sh" 2>&1)"; then
   echo 'Direct main commit was accepted for deployment.' >&2
   exit 1
 fi

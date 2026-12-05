@@ -16,9 +16,9 @@ The current private-repository setup does not enforce branch protection server-s
 
 ## Handling secrets
 
-- Keep `OLLAMA_API_KEY` and `GH_TOKEN` in ignored `agents/secrets.env` or another approved private store. Use [`agents/.env.sample`](agents/.env.sample) only as a template.
+- Keep `OLLAMA_API_KEY` and `GH_TOKEN` in ignored `apps/agents/secrets.env` or another approved private store. Use [`apps/agents/.env.sample`](apps/agents/.env.sample) only as a template.
 - Do not commit `.env` files, Terraform state or plans, SSH keys, `.local-evidence/`, runtime logs with credentials, or persistent product data. Check staged files and commit history before pushing; deleting a secret in a later commit does not remove it from history.
 - If a credential is exposed, revoke or rotate it promptly, remove it from reachable history where practical, and review the relevant GitHub and VM activity.
 - Limit the GitHub token, cloud identity, SSH access, and network exposure to what the deployment needs. The product's port 3000 is public; agent dashboards are intended to stay on localhost behind SSH tunneling.
 
-See [SETUP.md](SETUP.md) for deployment configuration and [agents/RECOVERY.md](agents/RECOVERY.md) for release rollback.
+See [SETUP.md](SETUP.md) for deployment configuration and [apps/agents/RECOVERY.md](apps/agents/RECOVERY.md) for release rollback.

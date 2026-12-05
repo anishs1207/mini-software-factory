@@ -5,7 +5,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DISPATCH = ROOT / "agents" / "dispatch.sh"
+DISPATCH = ROOT / "apps" / "agents" / "dispatch.sh"
 
 
 class DispatchIdentityTests(unittest.TestCase):

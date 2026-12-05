@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "agents" / "trace-report.py"
+SCRIPT = ROOT / "apps" / "agents" / "trace-report.py"
 
 
 class TraceReportTests(unittest.TestCase):

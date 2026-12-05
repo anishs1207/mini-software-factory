@@ -22,7 +22,7 @@ GH
 chmod +x "$scratch/bin/gh"
 export HOME="$scratch/home" PATH="$scratch/bin:$PATH"
 repo_slug=example/repo
-source "$repo_dir/agents/queue-guards.sh"
+source "$repo_dir/apps/agents/queue-guards.sh"
 rows="$(stage_issues open factory:ready)"
 [[ "$(jq 'length' <<< "$rows")" == 150 ]]
 [[ "$(jq -r '.[-1].number' <<< "$rows")" == 150 ]]

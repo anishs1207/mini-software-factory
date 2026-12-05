@@ -33,17 +33,17 @@ mkdir -p "$product_dir"
 "$real_git" -C "$product_dir" remote add origin https://github.com/example/product
 printf '# Product\nRepository: https://github.com/example/product\n' > "$scratch/spec.md"
 cd "$repo_dir"
-bash agents/start-campaign.sh ".local-evidence/$(basename "$scratch")/spec.md"
+bash apps/agents/start-campaign.sh ".local-evidence/$(basename "$scratch")/spec.md"
 expected="product:$(sha256sum "$scratch/spec.md" | cut -c1-12)"
 [[ "$(cat "$HOME/.config/briefing-agents/campaign-label")" == "$expected" ]]
 [[ "$(cat "$HOME/.config/briefing-agents/queue-armed")" == "$expected" ]]
 [[ "$(cat "$HOME/.config/briefing-agents/spec-path")" == ".local-evidence/$(basename "$scratch")/spec.md" ]]
 [[ "$(cat "$HOME/.config/briefing-agents/repo-slug")" == example/product ]]
-source agents/product-repository.sh
+source apps/agents/product-repository.sh
 factory_product_context "$repo_dir"
 [[ "$product_dir" == "$HOME/factory-products/example/product" && "$GH_REPO" == example/product ]]
 printf '# Outside\n' > "$scratch/outside.md"
-if bash agents/start-campaign.sh "$scratch/outside.md" 2>/dev/null; then
+if bash apps/agents/start-campaign.sh "$scratch/outside.md" 2>/dev/null; then
   echo 'Campaign accepted a spec outside the repository.' >&2
   exit 1
 fi

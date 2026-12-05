@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "agents" / "beam-slot.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "apps" / "agents" / "beam-slot.sh"
 COMMAND = "import json,sys,time; start=time.time(); time.sleep(0.2); json.dump([start,time.time()],open(sys.argv[1],'w'))"
 
 

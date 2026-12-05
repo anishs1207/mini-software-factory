@@ -1,5 +1,5 @@
 data "external" "local_prereqs" {
-  program = [var.bootstrap_python, abspath("${path.module}/../agents/setup/local-prereqs.py")]
+  program = [var.bootstrap_python, abspath("${path.module}/../apps/agents/setup/local-prereqs.py")]
   query = {
     workspace_root       = abspath("${path.module}/..")
     ssh_public_key_path  = var.ssh_public_key_path == null ? "" : var.ssh_public_key_path

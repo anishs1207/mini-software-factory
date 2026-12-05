@@ -4,6 +4,12 @@
 
 ![The plan](prompts/image.png)
 
+## npm workspace
+
+The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` and `apps/docs` are Next.js applications, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
+
+Use Node.js 26.14 or newer, then run `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, or `npm run check-types` from the repository root. The dashboard app uses port 3001 and the docs app uses port 3000.
+
 This repository is a software factory: a manager agent turns a product spec into GitHub issues, two builders implement the work, a reviewer and tester check each pull request, and a human merges approved changes. The factory can then deploy a merged revision to a Google Cloud VM.
 
 The orchestration is reusable across product specs. Each new product uses its own GitHub repository named in the spec; this repository keeps the factory scripts and an archived briefing example. See [Contributing](CONTRIBUTING.md) for the development workflow and [Security](SECURITY.md) for private vulnerability reporting. The [historical GitHub issues](https://github.com/anishs1207/confer-assignment/issues) and [PRs](https://github.com/anishs1207/confer-assignment/pulls) form the briefing handoff trail.
@@ -30,7 +36,7 @@ flowchart TD
     Product --> Data[Persistent VM data directory]
 ```
 
-[`infra/`](infra/) provisions one Ubuntu `n4-standard-2` VM (2 vCPUs, 8 GiB RAM) with a 30 GB boot disk, VPC, subnet, operator-limited SSH access, and configurable public product ports. Bootstrap installs the runtimes and starts the queue. A shared Beam lock serializes model-backed runs, so the two builders are separate agents in separate git worktrees, but their model calls do not run in parallel. [`agents/beam-slot.sh`](agents/beam-slot.sh) adds a cooldown between runs.
+[`infra/`](infra/) provisions one Ubuntu `n4-standard-2` VM (2 vCPUs, 8 GiB RAM) with a 30 GB boot disk, VPC, subnet, operator-limited SSH access, and configurable public product ports. Bootstrap installs the runtimes and starts the queue. A shared Beam lock serializes model-backed runs, so the two builders are separate agents in separate git worktrees, but their model calls do not run in parallel. [`apps/agents/beam-slot.sh`](apps/agents/beam-slot.sh) adds a cooldown between runs.
 
 | Role | Runtime | Responsibility |
 | --- | --- | --- |
@@ -40,22 +46,22 @@ flowchart TD
 | Tester | Hermes | Run acceptance and regression checks against the reviewed PR head. |
 | Human | GitHub | Inspect and merge `merge-ready` PRs. |
 
-GitHub issues carry `factory:*` stage labels, one `agent:builder*` assignment for coding work, and a `product:<spec-hash>` campaign label. Dependencies are explicit: an issue unlocks only after its prerequisites close **and** their builder PRs merge. The queue, role prompts, author checks, watchdog, activity records, and release tooling live in [`agents/`](agents/README.md).
+GitHub issues carry `factory:*` stage labels, one `agent:builder*` assignment for coding work, and a `product:<spec-hash>` campaign label. Dependencies are explicit: an issue unlocks only after its prerequisites close **and** their builder PRs merge. The queue, role prompts, author checks, watchdog, activity records, and release tooling live in [`apps/agents/`](apps/agents/README.md).
 
 ## End-to-end workflow
 
-1. **Select a spec.** Put `Repository: https://github.com/OWNER/PRODUCT` in the Markdown spec. The product repo must exist with a default branch, and the factory GitHub token needs access. On the VM, run `bash agents/start-campaign.sh ./spec.md`, then tell the manager `implement ./spec.md` in [`agents/manager-chat.sh`](agents/manager-chat.sh). A new spec hash forms a new campaign after the previous one closes.
+1. **Select a spec.** Put `Repository: https://github.com/OWNER/PRODUCT` in the Markdown spec. The product repo must exist with a default branch, and the factory GitHub token needs access. On the VM, run `bash apps/agents/start-campaign.sh ./spec.md`, then tell the manager `implement ./spec.md` in [`apps/agents/manager-chat.sh`](apps/agents/manager-chat.sh). A new spec hash forms a new campaign after the previous one closes.
 2. **Plan work.** The manager creates issues, acceptance criteria, assignments, and dependency links. The queue selects an unblocked issue and dispatches its builder.
 3. **Build.** The builder works in an issue-specific worktree of the product repo, commits under its assigned identity, runs `product-check.sh`, pushes a branch, and opens a PR in the product repo. The factory verifies the PR head and commit authors. The builder's first PR includes the supplied product CI workflow, which runs the `verify` check in that repo. This repository's [factory workflow](.github/workflows/agent-pr.yml) checks patch whitespace only; factory tests are run locally when needed.
 4. **Review and test.** Once CI passes, the reviewer checks the current head and posts a head-bound verdict. The tester checks that head and posts a head-bound acceptance verdict. A failure returns the issue and PR to the builder. A new commit requires the gates to run again.
 5. **Merge and unlock.** After review and test pass, the queue posts a successful `factory-gates` status and labels the issue `factory:merge-ready`. The human reviews and merges. The queue closes the issue and releases dependents.
-6. **Release.** [`agents/release-product.sh`](agents/release-product.sh) prepares a versioned release from a merged commit, restarts the managed service, and runs its smoke check. It retains the previous release for rollback. A systemd [auto-deploy timer](agents/systemd/factory-autodeploy.timer) checks main each minute. Persistent product data remains in `FACTORY_DATA_DIR`, outside release code.
+6. **Release.** [`apps/agents/release-product.sh`](apps/agents/release-product.sh) prepares a versioned release from a merged commit, restarts the managed service, and runs its smoke check. It retains the previous release for rollback. A systemd [auto-deploy timer](apps/agents/systemd/factory-autodeploy.timer) checks main each minute. Persistent product data remains in `FACTORY_DATA_DIR`, outside release code.
 
 The factory gate is a workflow check, not server-side branch protection. On the recorded private GitHub plan, the shared token could technically push or merge; role instructions and local push guards enforce the intended human merge process. Factory-only PRs have a documented auto-deploy exception to `factory-gates`, but still require a merged PR and passing `verify` check.
 
 ## Reproduce and operate
 
-You need a Google Cloud project with Compute Engine and billing, Terraform, `gcloud`, Python 3, git, SSH, an Ollama Cloud API key, and a GitHub token with repository access. Copy [`agents/.env.sample`](agents/.env.sample) to ignored `agents/secrets.env` and provide the keys. Commit and push the factory revision before bootstrap so the VM can clone that exact revision. See [SETUP.md](SETUP.md) for the full bootstrap and campaign recovery procedure.
+You need a Google Cloud project with Compute Engine and billing, Terraform, `gcloud`, Python 3, git, SSH, an Ollama Cloud API key, and a GitHub token with repository access. Copy [`apps/agents/.env.sample`](apps/agents/.env.sample) to ignored `apps/agents/secrets.env` and provide the keys. Commit and push the factory revision before bootstrap so the VM can clone that exact revision. See [SETUP.md](SETUP.md) for the full bootstrap and campaign recovery procedure.
 
 ```powershell
 $env:GOOGLE_OAUTH_ACCESS_TOKEN = (gcloud auth print-access-token)
@@ -66,17 +72,17 @@ terraform -chdir=infra output -raw manager_chat_command
 terraform -chdir=infra output -raw product_url
 ```
 
-On the VM, use the returned manager chat command. For a new campaign, place a spec in the VM repository, run `bash agents/start-campaign.sh ./spec.md`, and ask the manager to implement it. Watch issues and PR checks for handoffs, then merge PRs marked `factory:merge-ready` with passing checks.
+On the VM, use the returned manager chat command. For a new campaign, place a spec in the VM repository, run `bash apps/agents/start-campaign.sh ./spec.md`, and ask the manager to implement it. Watch issues and PR checks for handoffs, then merge PRs marked `factory:merge-ready` with passing checks.
 
 For a merged revision that needs manual deployment or recovery:
 
 ```sh
-bash agents/release-product.sh deploy <merged-commit-sha>
-bash agents/release-product.sh status
-bash agents/release-product.sh rollback
+bash apps/agents/release-product.sh deploy <merged-commit-sha>
+bash apps/agents/release-product.sh status
+bash apps/agents/release-product.sh rollback
 ```
 
-Use `systemctl --user status factory-autodeploy.timer` and `journalctl --user -u factory-autodeploy.service -f` to inspect automatic deployment. A failed smoke check restores the prior release. The deployer waits 15 minutes between retries and stops after three failed attempts for one revision. [Recovery rules](agents/RECOVERY.md) cover rejected PRs and bad releases. On the VM, `bash agents/usage-report.sh` summarizes agent usage and `python3 agents/trace-report.py --output .local-evidence/trace-excerpts.md` extracts handoffs.
+Use `systemctl --user status factory-autodeploy.timer` and `journalctl --user -u factory-autodeploy.service -f` to inspect automatic deployment. A failed smoke check restores the prior release. The deployer waits 15 minutes between retries and stops after three failed attempts for one revision. [Recovery rules](apps/agents/RECOVERY.md) cover rejected PRs and bad releases. On the VM, `bash apps/agents/usage-report.sh` summarizes agent usage and `python3 apps/agents/trace-report.py --output .local-evidence/trace-excerpts.md` extracts handoffs.
 
 ## Example: Briefing product
 
