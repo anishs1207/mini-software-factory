@@ -1,6 +1,7 @@
 {
   "name": "mini-software-factory",
   "private": true,
+  "packageManager": "npm@10.8.3",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
