@@ -10,7 +10,7 @@ Contributions to the factory scripts, infrastructure, tests, documentation, and 
 
 ## Check your change
 
-The `verify` GitHub Actions job runs factory checks, Terraform validation, and the example product check on PRs. On a system with Bash, Python 3, Terraform, and Node.js 22, run the relevant commands locally:
+The `verify` GitHub Actions job checks patch whitespace on PRs. It does not run factory tests, Terraform validation, Node tests, or the archived example check. On a system with Bash, Python 3, Terraform, and Node.js 22, run the relevant commands locally before opening a PR:
 
 ```sh
 bash agents/ci-check.sh
