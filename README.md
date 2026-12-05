@@ -1,5 +1,9 @@
 # Mini Software Factory
 
+## THE PLAN
+
+![The plan](prompts/image.png)
+
 ## npm workspace
 
 The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` and `apps/docs` are Next.js applications, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
@@ -48,7 +52,7 @@ GitHub issues carry `factory:*` stage labels, one `agent:builder*` assignment fo
 
 1. **Select a spec.** Put `Repository: https://github.com/OWNER/PRODUCT` in the Markdown spec. The product repo must exist with a default branch, and the factory GitHub token needs access. On the VM, run `bash apps/agents/start-campaign.sh ./spec.md`, then tell the manager `implement ./spec.md` in [`apps/agents/manager-chat.sh`](apps/agents/manager-chat.sh). A new spec hash forms a new campaign after the previous one closes.
 2. **Plan work.** The manager creates issues, acceptance criteria, assignments, and dependency links. The queue selects an unblocked issue and dispatches its builder.
-3. **Build.** The builder works in an issue-specific worktree of the product repo, commits under its assigned identity, runs `product-check.sh`, pushes a branch, and opens a PR in the product repo. The factory verifies the PR head and commit authors. The builder's first PR includes the supplied product CI workflow, which runs the `verify` check in that repo. The [factory workflow](.github/workflows/agent-pr.yml) checks this repository separately.
+3. **Build.** The builder works in an issue-specific worktree of the product repo, commits under its assigned identity, runs `product-check.sh`, pushes a branch, and opens a PR in the product repo. The factory verifies the PR head and commit authors. The builder's first PR includes the supplied product CI workflow, which runs the `verify` check in that repo. This repository's [factory workflow](.github/workflows/agent-pr.yml) checks patch whitespace only; factory tests are run locally when needed.
 4. **Review and test.** Once CI passes, the reviewer checks the current head and posts a head-bound verdict. The tester checks that head and posts a head-bound acceptance verdict. A failure returns the issue and PR to the builder. A new commit requires the gates to run again.
 5. **Merge and unlock.** After review and test pass, the queue posts a successful `factory-gates` status and labels the issue `factory:merge-ready`. The human reviews and merges. The queue closes the issue and releases dependents.
 6. **Release.** [`apps/agents/release-product.sh`](apps/agents/release-product.sh) prepares a versioned release from a merged commit, restarts the managed service, and runs its smoke check. It retains the previous release for rollback. A systemd [auto-deploy timer](apps/agents/systemd/factory-autodeploy.timer) checks main each minute. Persistent product data remains in `FACTORY_DATA_DIR`, outside release code.
