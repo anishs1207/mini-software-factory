@@ -1,5 +1,9 @@
 # Mini Software Factory
 
+## THE PLAN
+
+![The plan](prompts/image.png)
+
 This repository is a software factory: a manager agent turns a product spec into GitHub issues, two builders implement the work, a reviewer and tester check each pull request, and a human merges approved changes. The factory can then deploy a merged revision to a Google Cloud VM.
 
 The orchestration is reusable across product specs. Each new product uses its own GitHub repository named in the spec; this repository keeps the factory scripts and an archived briefing example. See [Contributing](CONTRIBUTING.md) for the development workflow and [Security](SECURITY.md) for private vulnerability reporting. The [historical GitHub issues](https://github.com/anishs1207/confer-assignment/issues) and [PRs](https://github.com/anishs1207/confer-assignment/pulls) form the briefing handoff trail.
