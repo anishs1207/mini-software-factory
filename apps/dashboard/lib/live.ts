@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { homedir } from "node:os";
-import { readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import type { Issue, Run, Snapshot } from "./factory";
 
@@ -77,6 +77,12 @@ export async function liveSnapshot(): Promise<Snapshot> {
     issues: [],
     runs: [],
     warnings,
+    sources: {
+      campaign: !!campaign && !!repo,
+      github: false,
+      activity: false,
+      manager: false,
+    },
     links: repo
       ? {
           repo: `https://github.com/${repo}`,
@@ -92,6 +98,14 @@ export async function liveSnapshot(): Promise<Snapshot> {
     );
   if (campaign && !result.armed)
     warnings.push("The selected campaign is not armed for queue dispatch.");
+  if (process.platform === "linux") {
+    try {
+      await access(path.join(config, "credentials.env"));
+      result.sources.manager = true;
+    } catch {
+      /* Manager is unavailable until credentials are configured. */
+    }
+  }
 
   if (repo && campaign) {
     try {
@@ -152,6 +166,7 @@ export async function liveSnapshot(): Promise<Snapshot> {
               : undefined,
         };
       });
+      result.sources.github = true;
     } catch {
       warnings.push(
         "GitHub could not be read. Check gh authentication and repository access on this host.",
@@ -197,6 +212,7 @@ export async function liveSnapshot(): Promise<Snapshot> {
           attempt: Number(record.attempt ?? 1),
         };
       });
+    result.sources.activity = result.runs.length > 0;
   } catch {
     warnings.push(
       "No local activity records found yet. Run a factory agent to populate usage metrics.",

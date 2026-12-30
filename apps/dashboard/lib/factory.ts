@@ -50,6 +50,12 @@ export type Snapshot = {
   issues: Issue[];
   runs: Run[];
   warnings: string[];
+  sources: {
+    campaign: boolean;
+    github: boolean;
+    activity: boolean;
+    manager: boolean;
+  };
   links: { issues?: string; prs?: string; actions?: string; repo?: string };
 };
 
@@ -73,6 +79,7 @@ export function metrics(data: Snapshot) {
     measuredTokens: knownTokens,
     unknownRuns: data.runs.filter((run) => run.tokens === null).length,
     failedRuns: data.runs.filter((run) => run.exitCode !== 0).length,
+    repeatRuns: data.runs.filter((run) => run.attempt > 1).length,
   };
 }
 
@@ -183,6 +190,7 @@ export function demoSnapshot(): Snapshot {
       },
     ],
     warnings: [],
+    sources: { campaign: true, github: true, activity: true, manager: true },
     links: {
       repo,
       issues: `${repo}/issues`,

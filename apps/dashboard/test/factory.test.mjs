@@ -27,6 +27,12 @@ const { demoSnapshot, metrics } = await import(
 test("simulation is explicitly labeled and has linked PR gate states", () => {
   const snapshot = demoSnapshot();
   assert.equal(snapshot.mode, "simulation");
+  assert.deepEqual(snapshot.sources, {
+    campaign: true,
+    github: true,
+    activity: true,
+    manager: true,
+  });
   assert.equal(
     snapshot.issues.find((issue) => issue.stage === "merge-ready").checks,
     "passing",
@@ -40,5 +46,6 @@ test("metrics keep unknown usage separate and count attention stages", () => {
   assert.equal(result.mergeReady, 1);
   assert.equal(result.unknownRuns, 1);
   assert.equal(result.failedRuns, 1);
+  assert.equal(result.repeatRuns, 1);
   assert.equal(result.measuredTokens, 66850);
 });
