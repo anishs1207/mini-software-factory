@@ -6,9 +6,11 @@
 
 ## npm workspace
 
-The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` and `apps/docs` are Next.js applications, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
+The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` is the factory monitoring dashboard, `apps/docs` is a Next.js application, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
 
 Use Node.js 26.14 or newer, then run `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, or `npm run check-types` from the repository root. The dashboard app uses port 3001 and the docs app uses port 3000.
+
+The [Factory Control dashboard](apps/dashboard/README.md) shows live campaign stages, PR links and checks, attention items, and per-role measured token usage. It also has a simulation mode and a manager chat that uses the factory's Beam slot. Run it as the configured factory user on the VM and access it through localhost or an SSH tunnel; the dashboard binds to `127.0.0.1`.
 
 This repository is a software factory: a manager agent turns a product spec into GitHub issues, two builders implement the work, a reviewer and tester check each pull request, and a human merges approved changes. The factory can then deploy a merged revision to a Google Cloud VM.
 
