@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  demoRegistry,
   groupFor,
   groups,
   labels,
@@ -40,10 +39,6 @@ export default function Dashboard({
   initialSnapshot: Snapshot;
 }) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [demo, setDemo] = useState(false);
-  const [example, setExample] = useState<ReturnType<
-    typeof demoRegistry
-  > | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Group | "All">("All");
   const [selected, setSelected] = useState<string | null>(null);
@@ -81,10 +76,9 @@ export default function Dashboard({
   }, []);
 
   useEffect(() => {
-    if (demo) return;
     const interval = setInterval(() => void refresh(), 15000);
     return () => clearInterval(interval);
-  }, [demo, refresh]);
+  }, [refresh]);
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -96,17 +90,8 @@ export default function Dashboard({
     });
   }
 
-  function toggleDemo() {
-    if (!demo) setExample(demoRegistry());
-    setDemo(!demo);
-    setSelected(null);
-    setFilter("All");
-    setQuery("");
-    setNow(Date.now());
-    if (demo) void refresh();
-  }
-
-  const registry = demo ? example : snapshot.registry;
+  const registry = snapshot.registry;
+  const demo = registry?.mode === "demo";
   const tasks = registry?.tasks ?? [];
   const metrics = summarize(tasks);
   const visible = tasks.filter(
@@ -189,13 +174,10 @@ export default function Dashboard({
               </p>
             </div>
             <div className="heading-actions">
-              <button className="button" onClick={toggleDemo}>
-                {demo ? "Exit demo" : "View demo"}
-              </button>
               <button
                 className="button primary"
                 onClick={() => void refresh()}
-                disabled={refreshing || demo}
+                disabled={refreshing}
               >
                 <span aria-hidden="true">↻</span>{" "}
                 {refreshing ? "Refreshing…" : "Refresh"}
@@ -207,10 +189,10 @@ export default function Dashboard({
             <span>
               <span className="dot" />
               <strong>
-                {demo
-                  ? "Demo workspace"
-                  : snapshot.error
-                    ? "Connection needs attention"
+                {snapshot.error
+                  ? "Connection needs attention"
+                  : demo
+                    ? "Demo workspace"
                     : registry
                       ? "Registry connected"
                       : "Waiting for your first task"}
@@ -223,11 +205,9 @@ export default function Dashboard({
                     : "Connect the manager’s task registry to get started"}
               </span>
             </span>
-            <span className="source-meta">
-              {demo ? "PREVIEW" : "AUTO-REFRESH · 15s"}
-            </span>
+            <span className="source-meta">AUTO-REFRESH · 15s</span>
           </div>
-          {!demo && snapshot.error && (
+          {snapshot.error && (
             <div className="notice error" role="alert">
               {snapshot.error}
             </div>
@@ -448,8 +428,7 @@ export default function Dashboard({
                   <p className="setup-hint">
                     Add the registry at{" "}
                     <code>apps/factory/data/tasks.json</code>.<br />
-                    See <code>apps/factory/monitoring.md</code> for the format,
-                    or explore the demo.
+                    See <code>apps/factory/monitoring.md</code> for the format.
                   </p>
                 )}
               </div>

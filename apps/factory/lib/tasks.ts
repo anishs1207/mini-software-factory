@@ -31,6 +31,7 @@ export type Task = {
   result: string | null;
 };
 export type Registry = {
+  mode: "live" | "demo";
   updatedAt: string;
   concurrencyLimit: number;
   tasks: Task[];
@@ -130,6 +131,9 @@ export function validPrUrl(value: unknown): value is string {
 export function parseRegistry(value: unknown): Registry {
   if (
     !record(value) ||
+    (value.mode !== undefined &&
+      value.mode !== "live" &&
+      value.mode !== "demo") ||
     !date(value.updatedAt) ||
     !Number.isSafeInteger(value.concurrencyLimit) ||
     Number(value.concurrencyLimit) < 1 ||
@@ -169,63 +173,5 @@ export function parseRegistry(value: unknown): Registry {
     }
     ids.add(task.id);
   }
-  return value as Registry;
-}
-
-export function demoRegistry(): Registry {
-  const now = Date.now();
-  const examples: [string, Status, string | null, number][] = [
-    ["Add workspace authentication", "IMPLEMENTING", "builder-014", 1],
-    ["Build the billing settings page", "VERIFYING", "builder-013", 1],
-    ["Connect the notification service", "CHANGES_REQUESTED", "builder-016", 2],
-    ["Export project activity as CSV", "PLANNING", null, 0],
-    ["Add usage limits to the API", "BLOCKED", "builder-011", 3],
-    ["Create the project onboarding flow", "APPROVED", "builder-010", 1],
-    ["Add team invitation emails", "APPROVED", "builder-009", 2],
-    ["Set up project health checks", "APPROVED", "builder-008", 1],
-  ];
-  return {
-    updatedAt: new Date(now).toISOString(),
-    concurrencyLimit: 4,
-    tasks: examples.map(([title, status, builder, attempts], index) => ({
-      id: `TASK-${String(14 - index).padStart(3, "0")}`,
-      title,
-      status,
-      builder,
-      attempts,
-      specification: `Implement ${title.toLowerCase()} with validation, error handling, and regression coverage.`,
-      acceptanceCriteria: [
-        "The requested flow works end to end.",
-        "Error and empty states are covered.",
-        "Tests, lint, and type checks pass.",
-      ],
-      verifier: [
-        "VERIFYING",
-        "APPROVED",
-        "CHANGES_REQUESTED",
-        "BLOCKED",
-      ].includes(status)
-        ? `reviewer-${14 - index}`
-        : null,
-      branch: builder ? `agent/task-${14 - index}` : null,
-      workspace: builder ? `/worktrees/task-${14 - index}` : null,
-      prUrl: null,
-      findings:
-        status === "BLOCKED"
-          ? [
-              "Three attempts exhausted. The API integration still fails its acceptance checks.",
-            ]
-          : status === "CHANGES_REQUESTED"
-            ? [
-                "Retry delivery when the notification provider returns a temporary error.",
-              ]
-            : [],
-      createdAt: new Date(now - (index + 2) * 3600000).toISOString(),
-      updatedAt: new Date(now - (index + 1) * 240000).toISOString(),
-      result:
-        status === "APPROVED"
-          ? "Independent verification passed. Ready for human review and merge."
-          : null,
-    })),
-  };
+  return { ...value, mode: value.mode ?? "live" } as Registry;
 }

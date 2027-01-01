@@ -1,0 +1,179 @@
+{
+  "mode": "demo",
+  "updatedAt": "2027-01-01T17:40:37.790Z",
+  "concurrencyLimit": 4,
+  "tasks": [
+    {
+      "id": "TASK-014",
+      "title": "Add workspace authentication",
+      "specification": "Implement add workspace authentication with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "IMPLEMENTING",
+      "builder": "builder-014",
+      "verifier": null,
+      "branch": "agent/task-14",
+      "workspace": "/worktrees/task-14",
+      "prUrl": null,
+      "findings": [],
+      "attempts": 1,
+      "createdAt": "2027-01-01T15:40:37.790Z",
+      "updatedAt": "2027-01-01T17:36:37.790Z",
+      "result": null
+    },
+    {
+      "id": "TASK-013",
+      "title": "Build the billing settings page",
+      "specification": "Implement build the billing settings page with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "VERIFYING",
+      "builder": "builder-013",
+      "verifier": "reviewer-13",
+      "branch": "agent/task-13",
+      "workspace": "/worktrees/task-13",
+      "prUrl": null,
+      "findings": [],
+      "attempts": 1,
+      "createdAt": "2027-01-01T14:40:37.790Z",
+      "updatedAt": "2027-01-01T17:32:37.790Z",
+      "result": null
+    },
+    {
+      "id": "TASK-012",
+      "title": "Connect the notification service",
+      "specification": "Implement connect the notification service with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "CHANGES_REQUESTED",
+      "builder": "builder-016",
+      "verifier": "reviewer-12",
+      "branch": "agent/task-12",
+      "workspace": "/worktrees/task-12",
+      "prUrl": null,
+      "findings": [
+        "Retry delivery when the notification provider returns a temporary error."
+      ],
+      "attempts": 2,
+      "createdAt": "2027-01-01T13:40:37.790Z",
+      "updatedAt": "2027-01-01T17:28:37.790Z",
+      "result": null
+    },
+    {
+      "id": "TASK-011",
+      "title": "Export project activity as CSV",
+      "specification": "Implement export project activity as csv with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "PLANNING",
+      "builder": null,
+      "verifier": null,
+      "branch": null,
+      "workspace": null,
+      "prUrl": null,
+      "findings": [],
+      "attempts": 0,
+      "createdAt": "2027-01-01T12:40:37.790Z",
+      "updatedAt": "2027-01-01T17:24:37.790Z",
+      "result": null
+    },
+    {
+      "id": "TASK-010",
+      "title": "Add usage limits to the API",
+      "specification": "Implement add usage limits to the api with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "BLOCKED",
+      "builder": "builder-011",
+      "verifier": "reviewer-10",
+      "branch": "agent/task-10",
+      "workspace": "/worktrees/task-10",
+      "prUrl": null,
+      "findings": [
+        "Three attempts exhausted. The API integration still fails its acceptance checks."
+      ],
+      "attempts": 3,
+      "createdAt": "2027-01-01T11:40:37.790Z",
+      "updatedAt": "2027-01-01T17:20:37.790Z",
+      "result": null
+    },
+    {
+      "id": "TASK-009",
+      "title": "Create the project onboarding flow",
+      "specification": "Implement create the project onboarding flow with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "APPROVED",
+      "builder": "builder-010",
+      "verifier": "reviewer-9",
+      "branch": "agent/task-9",
+      "workspace": "/worktrees/task-9",
+      "prUrl": null,
+      "findings": [],
+      "attempts": 1,
+      "createdAt": "2027-01-01T10:40:37.790Z",
+      "updatedAt": "2027-01-01T17:16:37.790Z",
+      "result": "Independent verification passed. Ready for human review and merge."
+    },
+    {
+      "id": "TASK-008",
+      "title": "Add team invitation emails",
+      "specification": "Implement add team invitation emails with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "APPROVED",
+      "builder": "builder-009",
+      "verifier": "reviewer-8",
+      "branch": "agent/task-8",
+      "workspace": "/worktrees/task-8",
+      "prUrl": null,
+      "findings": [],
+      "attempts": 2,
+      "createdAt": "2027-01-01T09:40:37.790Z",
+      "updatedAt": "2027-01-01T17:12:37.790Z",
+      "result": "Independent verification passed. Ready for human review and merge."
+    },
+    {
+      "id": "TASK-007",
+      "title": "Set up project health checks",
+      "specification": "Implement set up project health checks with validation, error handling, and regression coverage.",
+      "acceptanceCriteria": [
+        "The requested flow works end to end.",
+        "Error and empty states are covered.",
+        "Tests, lint, and type checks pass."
+      ],
+      "status": "APPROVED",
+      "builder": "builder-008",
+      "verifier": "reviewer-7",
+      "branch": "agent/task-7",
+      "workspace": "/worktrees/task-7",
+      "prUrl": null,
+      "findings": [],
+      "attempts": 1,
+      "createdAt": "2027-01-01T08:40:37.790Z",
+      "updatedAt": "2027-01-01T17:08:37.790Z",
+      "result": "Independent verification passed. Ready for human review and merge."
+    }
+  ]
+}

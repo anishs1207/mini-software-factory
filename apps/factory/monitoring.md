@@ -7,10 +7,23 @@ agents or verify GitHub state itself.
 
 ## Connect the manager
 
-Write `apps/factory/data/tasks.json` using the format below. This directory is
-ignored by Git. Start the app through its workspace script so that its working
-directory is `apps/factory`. The server reads `data/tasks.json` on each request;
-the browser refreshes every 15 seconds. The Refresh button checks immediately.
+`apps/factory/data/tasks.json` is the single source of truth for every task,
+agent assignment, PR link, verification finding, capacity value, and metric.
+The server reads this file on each request; the browser refreshes every 15
+seconds, including demo data. Refresh checks immediately. Editing JSON requires
+no source changes, rebuild, or restart.
+
+On first use, the app copies the versioned `data/tasks.example.json` starter to
+the runtime file. The starter contains sample tasks with `mode: "demo"`, clearly
+labeled in the interface. Only `tasks.json` is read after initialization; the
+starter never overrides it. Runtime files, temporary files, and locks are ignored
+by Git. Start the app through its workspace script so its working directory is
+`apps/factory`.
+
+Initialize explicitly with `npm run data:init --workspace apps/factory` from the
+repository root. You can then edit `tasks.json` directly. For real work, clear
+the sample tasks and change `mode` to `live`. An existing registry without a
+`mode` field is treated as live for backward compatibility.
 
 Persist the whole registry after each major task transition. Write a temporary
 file in the same directory and rename it over `tasks.json` to avoid partial
@@ -20,6 +33,7 @@ Preserve terminal tasks so aggregate metrics retain their meaning.
 
 ```json
 {
+  "mode": "live",
   "updatedAt": "2027-01-01T12:00:00.000Z",
   "concurrencyLimit": 4,
   "tasks": [
@@ -46,6 +60,39 @@ Preserve terminal tasks so aggregate metrics retain their meaning.
   ]
 }
 ```
+
+## Update from agents
+
+Use the updater when multiple agents are writing. Save the changed fields in a
+JSON patch file and pass its absolute path:
+
+```json
+{
+  "status": "VERIFYING",
+  "verifier": "reviewer-002",
+  "prUrl": "https://github.com/OWNER/PRODUCT/pull/123"
+}
+```
+
+```sh
+npm run data:update --workspace apps/factory -- TASK-001 /absolute/path/to/task-patch.json
+```
+
+For new tasks, include all task fields from the full example (the helper supplies
+the ID, `createdAt`, and `updatedAt`). For existing tasks, only changed fields are
+needed. The first real task submitted against a demo registry must be a complete
+new task; the updater removes example records before entering live mode.
+
+The updater uses `data/.tasks.lock` to serialize concurrent writers, re-reads the
+latest JSON under the lock, merges just the selected task, validates the entire
+registry, and atomically replaces the file. It updates both timestamps. Invalid
+patches leave the existing file intact. A busy lock times out after five seconds;
+retry then. After an interrupted process, confirm no writer is active before
+removing a leftover lock. Direct manual edits must not overlap helper writes.
+
+Capacity can be changed directly through `concurrencyLimit`. All counters,
+percentages, pipeline counts, and attention lists are derived from the records;
+there are no duplicate metric totals for agents to keep in sync.
 
 All fields shown are required. Unassigned optional values use `null`. Attempts
 range from 0 (not started) to 3 (the manager's maximum implementation attempts).
@@ -84,10 +131,10 @@ by pipeline group. Select a task title or attention item to inspect the original
 specification, acceptance criteria, assignments, workspace, branch, verification
 findings, and final result. PR links open GitHub for human review.
 
-Missing registries show an empty onboarding state. Invalid registries return an
-error; a failed refresh preserves the last successful snapshot and labels it.
-View demo switches to example data without writing files or running agents.
-Exit demo reloads the real registry. Demo PR URLs are intentionally absent.
+An empty `tasks` array shows onboarding. Invalid registries return an error;
+a failed refresh preserves the last successful snapshot and labels it. Existing
+invalid files are never replaced by demo data. Demo PR URLs are intentionally
+absent. Sample data lives entirely in JSON, with no separate in-memory demo.
 
 Use this local operator dashboard via localhost or an SSH tunnel. The API returns
 task specifications, findings, and workspace paths to anyone who can access the

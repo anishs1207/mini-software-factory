@@ -234,4 +234,33 @@ Your goal is to maximize parallel development throughput while maintaining imple
 
 ## 10. Monitoring
 
-Use the nextjs app in current directory and keep updating
+Use the Next.js app in this directory to monitor work. `data/tasks.json` is the
+single source of truth for all dashboard task data and metrics. Never edit
+dashboard source code to record progress. See `monitoring.md` for the schema.
+
+Run `npm run data:init --workspace apps/factory` from the repository root if the
+file does not exist. The starter contains clearly labeled demo data. The first
+real task submitted through the updater switches to live mode and removes demo
+tasks. Do not relabel example tasks as actual completed work.
+
+After every major lifecycle transition, record the task's status, attempt count,
+fresh agent assignments, branch/workspace, verified PR URL, findings, and result.
+Keep the original specification and acceptance criteria with the task.
+
+For concurrent agents, write changed fields to a temporary JSON patch file and run:
+
+```sh
+npm run data:update --workspace apps/factory -- TASK-001 /absolute/path/to/task-patch.json
+```
+
+Provide all required task fields for a new task. For an existing task, provide
+only changed fields. The updater locks the shared registry, reads the latest
+version, merges only that task, validates it, updates timestamps, and replaces
+the JSON atomically. Retry if another writer holds the lock. If a writer was
+interrupted, confirm it is no longer running before removing `data/.tasks.lock`.
+Do not replace the whole registry using an older copy from an agent's context.
+
+Agents may also edit `data/tasks.json` directly when no other writer is active.
+Use `mode: "live"` for real work, preserve unrelated task records, and update both
+task and registry `updatedAt`. All metric cards recalculate from the JSON; do not
+maintain a second copy of totals. The dashboard reloads it every 15 seconds.
