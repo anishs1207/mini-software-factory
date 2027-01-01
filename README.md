@@ -6,9 +6,9 @@
 
 ## npm workspace
 
-The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` is the factory monitoring dashboard, `apps/docs` is a Next.js application, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
+The repository uses the Tailwind Turborepo starter with npm workspaces. `apps/dashboard` is the campaign monitoring dashboard, `apps/factory` is the task lifecycle dashboard described in its `manager.md`, `apps/code-review` is the existing code review service, and `apps/agents` contains the factory agent service. Shared UI, Tailwind, TypeScript, and ESLint packages are in `packages/`. Terraform, tests, and the archived example remain at the repository root as shared infrastructure and fixtures.
 
-Use Node.js 26.14 or newer, then run `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, or `npm run check-types` from the repository root. The dashboard app uses port 3001 and the docs app uses port 3000.
+Use Node.js 26.14 or newer, then run `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, or `npm run check-types` from the repository root. The campaign dashboard uses port 3001 and the factory task dashboard uses port 3000. Run `npm run dev --workspace apps/factory` for the task dashboard; its [monitoring guide](apps/factory/monitoring.md) explains how to connect the manager's registry.
 
 The [Factory Control dashboard](apps/dashboard/README.md) shows live campaign stages, PR links and checks, attention items, and per-role measured token usage. It also has a simulation mode and a manager chat that uses the factory's Beam slot. Run it as the configured factory user on the VM and access it through localhost or an SSH tunnel; the dashboard binds to `127.0.0.1`.
 
