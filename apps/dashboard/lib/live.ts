@@ -46,7 +46,7 @@ type GhPr = {
   url: string;
   body: string;
   state: string;
-  statusCheckRollup?: { conclusion?: string; status?: string }[];
+  statusCheckRollup?: { name?: string; conclusion?: string; status?: string }[];
 };
 
 function prForIssue(prs: GhPr[], number: number) {
@@ -140,7 +140,9 @@ export async function liveSnapshot(): Promise<Snapshot> {
       result.issues = issues.map((item): Issue => {
         const labels = item.labels.map((label) => label.name);
         const pr = prForIssue(prs, item.number);
-        const checks = pr?.statusCheckRollup;
+        const checks = pr?.statusCheckRollup?.filter(
+          (check) => check.name === "verify",
+        );
         return {
           number: item.number,
           title: item.title,
@@ -156,7 +158,14 @@ export async function liveSnapshot(): Promise<Snapshot> {
           pr: pr?.number,
           prUrl: pr?.url,
           checks: checks?.length
-            ? checks.some((check) => check.conclusion === "FAILURE")
+            ? checks.some((check) =>
+                [
+                  "FAILURE",
+                  "CANCELLED",
+                  "TIMED_OUT",
+                  "ACTION_REQUIRED",
+                ].includes(check.conclusion ?? ""),
+              )
               ? "failing"
               : checks.every((check) => check.conclusion === "SUCCESS")
                 ? "passing"

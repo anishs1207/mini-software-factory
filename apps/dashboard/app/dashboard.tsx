@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -15,6 +16,8 @@ import {
   type Issue,
   type Snapshot,
 } from "../lib/factory";
+import { activitySeries, operationalSignals } from "../lib/operations";
+import { demoEvidence, type GateState, type IssueEvidence } from "../lib/gates";
 
 type Mode = "live" | "simulation";
 type Message = { who: "manager" | "user"; text: string };
@@ -77,6 +80,15 @@ function tone(stage: string) {
         ? "blue"
         : "slate";
 }
+function gateLabel(state: GateState) {
+  return {
+    pass: "Passed",
+    fail: "Failed",
+    pending: "Pending",
+    missing: "Missing",
+    stale: "Stale head",
+  }[state];
+}
 function demoReply(query: string) {
   if (/14|merge/i.test(query))
     return "Simulation · Issue #14 is merge ready. Review PR #23 and its passing checks, then the human owner can merge it. The queue will close the issue and unlock dependents after merge.";
@@ -95,6 +107,12 @@ export default function Dashboard() {
   const [stage, setStage] = useState("all");
   const [showClosed, setShowClosed] = useState(false);
   const [sort, setSort] = useState<"priority" | "recent">("priority");
+  const [trendDays, setTrendDays] = useState<7 | 14>(7);
+  const [selectedIssue, setSelectedIssue] = useState<number | null>(null);
+  const [evidence, setEvidence] = useState<IssueEvidence | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceError, setEvidenceError] = useState("");
+  const evidenceRequest = useRef(0);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<Record<Mode, Message[]>>({
@@ -147,6 +165,42 @@ export default function Dashboard() {
         ["merge-ready", "blocked", "needs-manager"].includes(issue.stage),
     )
     .sort((a, b) => (priorities[a.stage] ?? 9) - (priorities[b.stage] ?? 9));
+  const signals = data ? operationalSignals(data) : [];
+  const trend = activitySeries(data?.runs ?? [], trendDays);
+  const maxDailyRuns = Math.max(1, ...trend.map((day) => day.runs));
+  const gateItems: {
+    name: string;
+    state: GateState;
+    detail: string;
+    url?: string;
+  }[] = evidence?.gates
+    ? [
+        {
+          name: "Verify CI",
+          state: evidence.gates.ci,
+          detail: "GitHub Actions verify check on this PR head",
+          url: evidence.prUrl,
+        },
+        {
+          name: "Reviewer",
+          state: evidence.gates.review.state,
+          detail: "Latest trusted REVIEW verdict for this head",
+          url: evidence.gates.review.url,
+        },
+        {
+          name: "Tester",
+          state: evidence.gates.test.state,
+          detail: "Latest trusted TEST verdict for this head",
+          url: evidence.gates.test.url,
+        },
+        {
+          name: "Factory gate",
+          state: evidence.gates.factoryGate,
+          detail: "factory-gates commit status on this head",
+          url: evidence.prUrl,
+        },
+      ]
+    : [];
   const recentRuns = (data?.runs ?? []).slice(0, 5);
   const roleTotals = ROLES.map((role) => ({
     role,
@@ -173,6 +227,54 @@ export default function Dashboard() {
     document
       .getElementById("issues")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function changeMode(next: Mode) {
+    evidenceRequest.current += 1;
+    setMode(next);
+    setSelectedIssue(null);
+    setEvidence(null);
+    setEvidenceError("");
+    setEvidenceLoading(false);
+  }
+  async function inspectIssue(issue: Issue) {
+    const requestId = ++evidenceRequest.current;
+    setSelectedIssue(issue.number);
+    setEvidence(null);
+    setEvidenceError("");
+    setEvidenceLoading(true);
+    setTimeout(
+      () =>
+        document
+          .getElementById("evidence")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      0,
+    );
+    if (mode === "simulation") {
+      setEvidence(demoEvidence(issue));
+      setEvidenceLoading(false);
+      return;
+    }
+    try {
+      const params = issue.pr ? `?pr=${issue.pr}` : "";
+      const response = await fetch(`/api/issue/${issue.number}${params}`, {
+        cache: "no-store",
+      });
+      const body = (await response.json()) as IssueEvidence & {
+        error?: string;
+      };
+      if (!response.ok)
+        throw new Error(body.error ?? "Could not read issue evidence.");
+      if (requestId === evidenceRequest.current) setEvidence(body);
+    } catch (caught) {
+      if (requestId === evidenceRequest.current)
+        setEvidenceError(
+          caught instanceof Error
+            ? caught.message
+            : "Could not read issue evidence.",
+        );
+    } finally {
+      if (requestId === evidenceRequest.current) setEvidenceLoading(false);
+    }
   }
   function appendMessage(next: Message) {
     setMessages((all) => ({ ...all, [mode]: [...all[mode], next] }));
@@ -292,7 +394,7 @@ export default function Dashboard() {
                 type="button"
                 className={mode === "live" ? "selected" : ""}
                 aria-pressed={mode === "live"}
-                onClick={() => setMode("live")}
+                onClick={() => changeMode("live")}
               >
                 ● Live
               </button>
@@ -300,7 +402,7 @@ export default function Dashboard() {
                 type="button"
                 className={mode === "simulation" ? "selected" : ""}
                 aria-pressed={mode === "simulation"}
-                onClick={() => setMode("simulation")}
+                onClick={() => changeMode("simulation")}
               >
                 ◇ Simulation
               </button>
@@ -396,7 +498,7 @@ export default function Dashboard() {
             <button
               type="button"
               className="button primary"
-              onClick={() => setMode("simulation")}
+              onClick={() => changeMode("simulation")}
             >
               Explore simulation <span>→</span>
             </button>
@@ -482,70 +584,68 @@ export default function Dashboard() {
           <section className="card section" aria-labelledby="attention-title">
             <div className="section-heading">
               <div>
-                <span className="overline">HUMAN QUEUE</span>
-                <h2 id="attention-title">Requires attention</h2>
-                <p>Merge ready and manager intervention.</p>
+                <span className="overline">OPERATIONS WATCH</span>
+                <h2 id="attention-title">What needs action</h2>
+                <p>
+                  Decisions, failing CI, and work with no recent issue update.
+                </p>
               </div>
-              <span className="count-badge amber">{attention.length}</span>
+              <span className="count-badge amber">{signals.length}</span>
             </div>
-            <div className="attention-list">
-              {attention.length ? (
-                attention.slice(0, 5).map((issue) => (
-                  <div className="attention-item" key={issue.number}>
-                    <span className={`stage-tag ${tone(issue.stage)}`}>
-                      {labels[issue.stage]}
-                    </span>
-                    <div className="attention-main">
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => focusIssues(issue.stage, issue.number)}
-                      >
-                        #{issue.number} {issue.title}
-                      </button>
-                      <span>
-                        {roleLabels[issue.builder] ?? issue.builder} · updated{" "}
-                        {age(issue.updatedAt)}
+            <div className="signal-list">
+              {signals.length ? (
+                signals.slice(0, 5).map((signal) => {
+                  const issue = data?.issues.find(
+                    (item) => item.number === signal.issueNumber,
+                  );
+                  return (
+                    <div className="signal-item" key={signal.id}>
+                      <span className={`signal-marker ${signal.kind}`}>
+                        {signal.kind === "failure"
+                          ? "!"
+                          : signal.kind === "stalled"
+                            ? "◷"
+                            : "→"}
                       </span>
+                      <div className="signal-copy">
+                        <strong>{signal.title}</strong>
+                        <p>{signal.detail}</p>
+                      </div>
+                      {issue && (
+                        <button
+                          type="button"
+                          className="mini-link"
+                          onClick={() => void inspectIssue(issue)}
+                        >
+                          Inspect →
+                        </button>
+                      )}
                     </div>
-                    {issue.pr && mode === "live" ? (
-                      <a
-                        href={prHref(issue)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mini-link"
-                      >
-                        PR #{issue.pr} ↗
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        className="mini-link"
-                        onClick={() => focusIssues(issue.stage, issue.number)}
-                      >
-                        View →
-                      </button>
-                    )}
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="empty-inline">
                   <span>✓</span>
                   <div>
                     <strong>
                       {data?.sources.github
-                        ? "Queue is clear"
-                        : "Queue unavailable"}
+                        ? "No action signals"
+                        : "Signals unavailable"}
                     </strong>
                     <p>
                       {data?.sources.github
-                        ? "No open issue currently needs a human decision."
-                        : "Connect a campaign to see human decisions."}
+                        ? "No merge decision, failing CI, or stale issue is currently flagged."
+                        : "Connect a campaign to see evidence-backed signals."}
                     </p>
                   </div>
                 </div>
               )}
             </div>
+            <p className="footnote">
+              Stale means no GitHub issue update for 24 hours in an active
+              stage. Signals are prompts to inspect, not automatic gate
+              verdicts.
+            </p>
           </section>
           <section className="card section" aria-labelledby="activity-title">
             <div className="section-heading">
@@ -554,8 +654,68 @@ export default function Dashboard() {
                 <h2 id="activity-title">Agent activity</h2>
                 <p>Latest completed turns and retries.</p>
               </div>
-              <span className="count-badge">{data?.runs.length ?? 0}</span>
+              <div className="trend-controls">
+                <button
+                  type="button"
+                  className={trendDays === 7 ? "selected" : ""}
+                  onClick={() => setTrendDays(7)}
+                >
+                  7 days
+                </button>
+                <button
+                  type="button"
+                  className={trendDays === 14 ? "selected" : ""}
+                  onClick={() => setTrendDays(14)}
+                >
+                  14 days
+                </button>
+              </div>
             </div>
+            {data?.sources.activity && (
+              <div
+                className="trend-chart"
+                aria-label={`Completed agent runs per day over ${trendDays} days`}
+              >
+                {trend.map((day, index) => (
+                  <div
+                    className="trend-day"
+                    key={day.date}
+                    title={`${day.date}: ${day.runs} runs, ${day.failed} failed, ${format(day.measuredTokens)} measured tokens`}
+                  >
+                    <div className="trend-track">
+                      <span
+                        className="trend-fill"
+                        style={{
+                          height: `${(day.runs / maxDailyRuns) * 100}%`,
+                        }}
+                      >
+                        {day.runs > 0 && day.failed > 0 && (
+                          <i
+                            className="trend-fail"
+                            style={{
+                              height: `${(day.failed / day.runs) * 100}%`,
+                            }}
+                          />
+                        )}
+                      </span>
+                    </div>
+                    <small>
+                      {trendDays === 7 ||
+                      index % 3 === 0 ||
+                      index === trend.length - 1
+                        ? day.date.slice(5)
+                        : ""}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            )}
+            {data?.sources.activity && (
+              <p className="trend-note">
+                Daily completed runs · amber segments mark failed turns · last
+                500 records
+              </p>
+            )}
             <div className="run-list">
               {recentRuns.length ? (
                 recentRuns.map((run) => (
@@ -677,7 +837,7 @@ export default function Dashboard() {
                   <th>Stage</th>
                   <th>Owner</th>
                   <th>Pull request</th>
-                  <th>Checks</th>
+                  <th>Verify CI</th>
                   <th>Updated</th>
                 </tr>
               </thead>
@@ -697,6 +857,13 @@ export default function Dashboard() {
                       ) : (
                         <span>{issue.title}</span>
                       )}
+                      <button
+                        type="button"
+                        className="inspect-link"
+                        onClick={() => void inspectIssue(issue)}
+                      >
+                        Inspect evidence →
+                      </button>
                     </td>
                     <td>
                       <span className={`stage-tag ${tone(issue.stage)}`}>
@@ -764,6 +931,175 @@ export default function Dashboard() {
             <span>Click a stage above to narrow the list</span>
           </div>
         </section>
+        {selectedIssue !== null && (
+          <section
+            className="card section evidence-section"
+            id="evidence"
+            aria-label={`Evidence for issue ${selectedIssue}`}
+          >
+            <div className="section-heading">
+              <div>
+                <span className="overline">PR HEAD EVIDENCE</span>
+                <h2>
+                  Issue #{selectedIssue}
+                  {evidence ? ` · ${evidence.issueTitle}` : ""}
+                </h2>
+                <p>
+                  Check the PR head and the factory’s independent gates before a
+                  human merge.
+                </p>
+              </div>
+              <div className="evidence-actions">
+                <button
+                  type="button"
+                  className="button ghost"
+                  disabled={evidenceLoading}
+                  onClick={() => {
+                    const issue = data?.issues.find(
+                      (item) => item.number === selectedIssue,
+                    );
+                    if (issue) void inspectIssue(issue);
+                  }}
+                >
+                  ↻ Recheck
+                </button>
+                <button
+                  type="button"
+                  className="button ghost"
+                  onClick={() => {
+                    evidenceRequest.current += 1;
+                    setSelectedIssue(null);
+                    setEvidence(null);
+                    setEvidenceLoading(false);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            {evidenceLoading ? (
+              <p className="evidence-state">Reading current GitHub evidence…</p>
+            ) : evidenceError ? (
+              <p className="evidence-state warning-text">{evidenceError}</p>
+            ) : evidence ? (
+              <>
+                <div className="evidence-meta">
+                  <span title={evidence.retrievedAt}>
+                    Fetched {new Date(evidence.retrievedAt).toLocaleString()}
+                  </span>
+                  <span className={`stage-tag ${tone(evidence.stage)}`}>
+                    {labels[evidence.stage] ?? evidence.stage}
+                  </span>
+                  <span>
+                    {evidence.prNumber
+                      ? `PR #${evidence.prNumber}`
+                      : "No linked PR"}
+                  </span>
+                  {evidence.gates && (
+                    <code title={evidence.gates.head}>
+                      Head {evidence.gates.head.slice(0, 12)}
+                    </code>
+                  )}
+                  {mode === "live" && (
+                    <>
+                      <a
+                        href={evidence.issueUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open issue ↗
+                      </a>
+                      {evidence.prUrl && (
+                        <a
+                          href={evidence.prUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Open PR ↗
+                        </a>
+                      )}
+                    </>
+                  )}
+                </div>
+                {(evidence.stage === "waiting" ||
+                  (evidence.blockedBy?.length ?? 0) > 0) && (
+                  <div className="dependency-box">
+                    <strong>Blocking issues</strong>
+                    {evidence.blockedBy === null ? (
+                      <p>Dependency data is unavailable from GitHub.</p>
+                    ) : evidence.blockedBy.length ? (
+                      <div className="dependency-list">
+                        {evidence.blockedBy.map((blocker) => (
+                          <span key={blocker.number}>
+                            {mode === "live" ? (
+                              <a
+                                href={blocker.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                #{blocker.number} {blocker.title} ↗
+                              </a>
+                            ) : (
+                              <span>
+                                #{blocker.number} {blocker.title}
+                              </span>
+                            )}
+                            <small>{blocker.state}</small>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>GitHub reports no blocking issues for this ticket.</p>
+                    )}
+                    <p>
+                      Factory dependencies unlock after blocker issues close and
+                      their builder PRs merge.
+                    </p>
+                  </div>
+                )}
+                {evidence.gates ? (
+                  <>
+                    <div className="gate-grid">
+                      {gateItems.map((gate) => (
+                        <div className="gate-card" key={gate.name}>
+                          <span className="overline">
+                            {gate.name.toUpperCase()}
+                          </span>
+                          <strong className={`gate-state ${gate.state}`}>
+                            {gateLabel(gate.state)}
+                          </strong>
+                          <p>{gate.detail}</p>
+                          {mode === "live" && gate.url && (
+                            <a href={gate.url} target="_blank" rel="noreferrer">
+                              View evidence ↗
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="evidence-note">
+                      {gateItems.every((gate) => gate.state === "pass")
+                        ? "All four factory signals are present for this PR head. The human owner still reviews and merges."
+                        : "One or more signals are missing, pending, failed, or tied to another head. Inspect the PR and issue before acting."}
+                    </div>
+                  </>
+                ) : (
+                  <div className="evidence-state">
+                    No builder PR is linked to this issue in the current
+                    campaign snapshot. Gate evidence appears after a PR is
+                    opened.
+                  </div>
+                )}
+                <p className="footnote">
+                  The reviewer and tester states use only the latest verdict by
+                  the factory’s authenticated GitHub actor. “Stale head” means
+                  its Head line differs from the current PR head. This view is
+                  read-only.
+                </p>
+              </>
+            ) : null}
+          </section>
+        )}
         <div className="work-grid lower-grid">
           <section className="card section" id="agents">
             <div className="section-heading">
@@ -804,7 +1140,10 @@ export default function Dashboard() {
                   <div className="row-between">
                     <span>{roleLabels[role]}</span>
                     <span>
-                      {data?.sources.activity ? format(tokens) : "—"} <small>· {data?.sources.activity ? runs.length : "—"} runs</small>
+                      {data?.sources.activity ? format(tokens) : "—"}{" "}
+                      <small>
+                        · {data?.sources.activity ? runs.length : "—"} runs
+                      </small>
                     </span>
                   </div>
                   <div className="bar">
